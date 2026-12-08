@@ -1,0 +1,7 @@
+# arquivos do SIH (1,7 GB): o notebook baixa de novo do DATASUS
+dados/sih/
+
+# ambiente e temporários
+.venv/
+__pycache__/
+.ipynb_checkpoints/
