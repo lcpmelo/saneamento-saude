@@ -1,0 +1,6 @@
+﻿perfil,municipios,esgoto,agua,pib_per_capita,populacao,taxa_P25,taxa_mediana,taxa_P75,taxa_eb_mediana,pct_Norte,pct_Nordeste,pct_Sudeste,pct_Sul,pct_Centro-Oeste
+"Sem rede, pouca água",1244,0.0,41.08,14417.74,11286.0,18.39,54.52,147.79,54.69,13.91,53.46,20.02,9.97,2.65
+"Sem rede, PIB baixo",1135,0.0,81.59,14862.89,13709.0,17.37,43.52,106.96,43.97,9.87,67.58,10.04,7.49,5.02
+"Sem rede, PIB alto",1136,0.0,77.07,48984.02,5334.5,0.0,43.17,129.37,44.11,8.71,5.9,6.43,58.27,20.69
+"Com rede, cidades pequenas",1127,80.34,82.68,27938.22,8367.0,8.87,32.23,76.9,33.33,1.15,11.62,72.32,11.09,3.82
+"Com rede, cidades maiores",779,76.82,95.18,49282.75,71670.0,12.43,23.96,46.72,24.02,3.21,11.94,50.96,23.23,10.65
