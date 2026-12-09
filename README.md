@@ -24,7 +24,7 @@ Dashboard: (link quando estiver publicado)
 ## Estrutura
 
 - `trabalho_final.ipynb`: carga, limpeza e integração das fontes, análise exploratória e a pergunta 1
-- `trabalho_final_q2.ipynb`: cópia do notebook acima com a pergunta 2 acrescentada (seção 5: mapa de calor renda × esgoto, regressão binomial negativa e testes de robustez). Roda sozinho, do começo ao fim.
+- `trabalho_final_q2.ipynb`: cópia do notebook acima com a pergunta 2 acrescentada (seção 5: mapa de calor renda × esgoto, regressão binomial negativa e testes de robustez) e o aprendizado de máquina (seção 7: perfis de município com K-Means). Roda sozinho, do começo ao fim.
 - `dados/`: arquivos das fontes
 - `saidas/`: base integrada, tabelas e figuras geradas pelo notebook
 - `requirements.txt`: bibliotecas e versões
