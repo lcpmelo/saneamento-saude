@@ -69,7 +69,7 @@ with direita:
     g.mostrar(g.grupos(d, "grupo_q1", c.GRUPOS_Q1, "taxa_q1", g.y_taxa, g.eixo_taxa,
                        "internações por 100 mil hab. (escala log)", lambda v: c.fmt_num(v, 1) + " por 100 mil",
                        lambda gr: [f"cobertura: {c.fmt_num(v, 1)}%" for v in gr["cob_esgoto_2022"]]))
-    st.caption("Sem rede e quartis de cobertura dos municípios com rede, com os cortes do Brasil todo. O ponto escuro "
+    st.caption("Sem rede e quartis de cobertura dos municípios com rede, com os cortes do Brasil todo. O ponto destacado "
                "é a mediana do grupo e a barra vai do P25 ao P75.")
 
 # ---------------------------------------------------------------- robustez (notebook)

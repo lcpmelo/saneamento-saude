@@ -63,11 +63,14 @@ if escolha is not None:
 
     q1 = tudo[tudo["grupo_q1"].notna()]
     if pd.notna(m["grupo_q1"]):
-        acima_br = 100 * (q1["taxa_eb_q1"] < m["taxa_eb_q1"]).mean()
-        acima_uf = 100 * (q1.loc[q1["uf"] == m["uf"], "taxa_eb_q1"] < m["taxa_eb_q1"]).mean()
+        outros = q1[q1["cod7"] != escolha]
+        acima_br = 100 * (outros["taxa_eb_q1"] < m["taxa_eb_q1"]).mean()
+        da_uf = outros.loc[outros["uf"] == m["uf"], "taxa_eb_q1"]
+        na_uf = (f" e de {c.fmt_num(100 * (da_uf < m['taxa_eb_q1']).mean(), 0)}% dos de {m['uf']}"
+                 if len(da_uf) >= 5 else "")
         st.markdown(f"**Na Q1 (2022):** grupo de cobertura **{m['grupo_q1']}**. Taxa suavizada de "
                     f"{c.fmt_num(m['taxa_eb_q1'], 1)} por 100 mil hab., maior que a de {c.fmt_num(acima_br, 0)}% dos "
-                    f"municípios do Brasil e de {c.fmt_num(acima_uf, 0)}% dos municípios de {m['uf']}.")
+                    f"outros municípios do Brasil{na_uf}.")
     else:
         st.markdown("**Na Q1:** fora da análise, por não ter informação de esgoto no SNIS em 2022.")
     if pd.notna(m["grupo_q3"]):
@@ -78,6 +81,13 @@ if escolha is not None:
     else:
         st.markdown("**Na Q3:** fora da análise, por não ter informação de esgoto em 2010 ou em 2022 (ou por ter sido "
                     "criado depois de 2010).")
+    if pd.notna(m["perfil"]):
+        do_perfil = tudo[tudo["perfil"] == m["perfil"]]
+        st.markdown(f"**No K-Means (2022):** perfil **{m['perfil']}**, com outros {c.fmt_int(len(do_perfil) - 1)} "
+                    f"municípios. A taxa mediana do perfil é de {c.fmt_num(do_perfil['taxa_q1'].median(), 1)} por 100 "
+                    "mil hab.")
+    else:
+        st.markdown("**No K-Means:** fora do agrupamento, por não ter informação de esgoto no SNIS em 2022.")
     st.caption("A taxa suavizada puxa a dos municípios pequenos para a média do país. Ela difere um pouco entre a Q1 "
                "e a Q3 porque cada análise suaviza com o seu conjunto de municípios.")
 
@@ -90,6 +100,7 @@ colunas = {
     "hidricas_2022": "Internações hídricas 2022", "taxa_hidricas_2010": "Taxa 2010 (por 100 mil)",
     "taxa_hidricas_2022": "Taxa 2022 (por 100 mil)", "pib_per_capita_2022": "PIB per capita 2022 (R$)",
     "grupo_q1": "Grupo na Q1", "grupo_q3": "Grupo na Q3", "var_taxa": "Variação da taxa suavizada (%)",
+    "perfil": "Perfil (K-Means)",
     "cod7": "Código IBGE",
 }
 tabela = sel[list(colunas)].rename(columns=colunas).sort_values(["UF", "Município"]).round(1)

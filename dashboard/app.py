@@ -16,6 +16,7 @@ pagina = st.navigation([
     st.Page("paginas/q1_esgoto.py", title="Q1 · Esgoto e internações", icon=":material/water_drop:"),
     st.Page("paginas/q2_renda.py", title="Q2 · Renda", icon=":material/payments:"),
     st.Page("paginas/q3_ampliacao.py", title="Q3 · Ampliação 2010–2022", icon=":material/trending_down:"),
+    st.Page("paginas/perfis.py", title="ML · Perfis de município", icon=":material/scatter_plot:"),
     st.Page("paginas/municipios.py", title="Municípios", icon=":material/search:"),
     st.Page("paginas/sobre.py", title="Sobre os dados", icon=":material/info:"),
 ], position="top")

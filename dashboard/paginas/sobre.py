@@ -26,15 +26,20 @@ análises estão no `trabalho_final.ipynb`; o dashboard lê as tabelas que ele g
   municípios sem informação no SNIS ficam fora das análises.
 - **Grupos**: na Q1, os municípios sem rede e os quartis de cobertura dos que têm rede; na Q3, os que não ampliaram
   a cobertura e os quartis de ampliação. Os cortes são sempre os do Brasil todo, mesmo com filtros.
+- **Perfis (K-Means)**: cinco grupos de municípios formados pelo K-Means a partir da cobertura de esgoto e de água,
+  do PIB per capita e da população de 2022. A taxa de internação e a região não entram no agrupamento: servem
+  depois para comparar os perfis.
 - **Porte, nos filtros**: faixa de população de 2022. No notebook, o porte da Q3 usa a população de 2010.
 
 ### Métodos
 
 - **Refeitos para o recorte escolhido**: correlação de Spearman com IC95% por bootstrap (2.000 reamostras, semente
-  42), Kruskal-Wallis com η²(H) e Mann-Whitney unilateral com correção de Holm, correlação rank-bisserial e
-  Hodges-Lehmann. São as mesmas funções do notebook: sem filtro, os números são os do relatório.
-- **Só do notebook, para o Brasil todo**: a regressão binomial negativa da Q2, com erros agrupados por UF, e os
-  cenários de robustez das três questões.
+  42), Kruskal-Wallis com η²(H) e Mann-Whitney com correção de Holm (unilateral nas questões, bilateral entre os
+  perfis do K-Means), correlação rank-bisserial e Hodges-Lehmann. São as mesmas funções do notebook: sem filtro,
+  os números são os do relatório.
+- **Só do notebook, para o Brasil todo**: a regressão binomial negativa da Q2, com erros agrupados por UF, os
+  cenários de robustez das três questões e o próprio K-Means (k = 5, escolhido pela estabilidade em subamostras).
+  Os perfis não são recalculados com os filtros.
 
 ### Limitações
 

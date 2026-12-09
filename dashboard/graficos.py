@@ -15,12 +15,17 @@ PALETAS = {
     "light": {"azul": "#257de0", "laranja": "#f47230", "vermelho": "#ec4647", "tinta": "#191919",
               "tinta2": "#666666", "eixo": "#c2c2c2", "superficie": "#ffffff", "neutro": "#efefef",
               "quartis": ["#84b9f3", "#519ced", "#2370cd", "#0f4a96"],  # 1º quartil (claro) ao 4º (escuro)
-              "sequencial": ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]},
+              "sequencial": ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"],
+              "perfis": ["#7d3924", "#f8682f", "#e3ae28", "#338ced", "#1757ac"]},
     "dark": {"azul": "#338ced", "laranja": "#e76624", "vermelho": "#eb6263", "tinta": "#efefef",
              "tinta2": "#9c9c9c", "eixo": "#474747", "superficie": "#171614", "neutro": "#383838",
              "quartis": ["#1757ac", "#257de0", "#519ced", "#9dc8f7"],  # no fundo escuro, mais = mais claro
-             "sequencial": ["#0e3d7e", "#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"]},
+             "sequencial": ["#0e3d7e", "#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"],
+             "perfis": ["#8c482c", "#dc4d04", "#c69612", "#519ced", "#1b64be"]},
 }
+# "perfis": as cores dos perfis do K-Means, na ordem de comum.PERFIS. Tons quentes para os três sem rede (tijolo,
+# laranja e âmbar) e azuis para os dois com rede. Num mapa todas as cores se encostam, então cada par foi conferido
+# com o validador de paletas da skill dataviz (diferença de cor >= 15 na visão normal e >= 8 com daltonismo).
 TRANSPARENTE = [[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]]
 CONFIG = {"displaylogo": False, "modeBarButtonsToRemove": ["select2d", "lasso2d", "autoScale2d"],
           "toImageButtonOptions": {"format": "png", "scale": 2}}
@@ -64,13 +69,19 @@ def texto_sobre(escala, t):
     return "#ffffff" if (1.05 / (lum + 0.05)) >= ((lum + 0.05) / (0.0047 + 0.05)) else "#0b0b0b"
 
 
+def texto_em(cor):
+    """Branco ou quase preto, o que tiver mais contraste com a cor."""
+    return texto_sobre([[0, cor], [1, cor]], 0)
+
+
 def _layout(fig, altura, legenda=True, **kwargs):
+    """Altura, separadores do português, hover e legenda no alto; kwargs substitui qualquer um deles."""
     pal = paleta()
-    fig.update_layout(
+    opcoes = dict(
         height=altura, separators=",.", margin=dict(l=8, r=8, t=8, b=8), showlegend=legenda,
         hoverlabel=dict(bgcolor=pal["superficie"], bordercolor=pal["eixo"], font=dict(color=pal["tinta"])),
-        legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0, title_text=""),
-        **kwargs)
+        legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0, title_text=""))
+    fig.update_layout(**{**opcoes, **kwargs})
     return fig
 
 
@@ -306,10 +317,10 @@ def dispersao_q1(d):
     return fig
 
 
-def grupos(d, coluna_grupo, rotulos, coluna_valor, transf, eixo, titulo_y, fmt_valor, hover_extra):
+def grupos(d, coluna_grupo, rotulos, coluna_valor, transf, eixo, titulo_y, fmt_valor, hover_extra, cores=None):
     """Municípios de cada grupo (pontos) com a mediana e o P25–P75 (as figuras 3 e 9 do notebook)."""
     pal = paleta()
-    cores = [pal["laranja"], *pal["quartis"]]
+    cores = cores or [pal["laranja"], *pal["quartis"]]
     rng = np.random.default_rng(c.SEED)
     fig = go.Figure()
     resumo = []
@@ -339,7 +350,8 @@ def grupos(d, coluna_grupo, rotulos, coluna_valor, transf, eixo, titulo_y, fmt_v
     _layout(fig, 500)
     contagem = d[coluna_grupo].value_counts()
     fig.update_xaxes(tickvals=list(range(len(rotulos))), range=[-0.6, len(rotulos) - 0.4], showgrid=False,
-                     ticktext=[f"{rot}<br>n = {c.fmt_int(contagem.get(rot, 0))}" for rot in rotulos])
+                     ticktext=[f"{rot.replace(', ', ',<br>')}<br>n = {c.fmt_int(contagem.get(rot, 0))}"
+                               for rot in rotulos])
     eixo(fig, title_text=titulo_y)
     return fig
 
@@ -451,6 +463,10 @@ def floresta(blocos, titulo_x, coluna="rho", escala=1.0, casas=3, sufixo="", pri
              for p, h in zip(t["p"], t.get("p_holm", pd.Series(np.nan, index=t.index)))]
     sig = ((inf > 0) | (sup < 0)).to_numpy()
     fig = go.Figure()
+    if principal is not None:  # linha na legenda, e não anotação, para não brigar com a legenda no alto
+        fig.add_trace(go.Scatter(x=[escala * principal] * 2, y=[-0.5, pos - 0.5], mode="lines",
+                                 name="cenário principal", line=dict(color=rgba(pal["azul"], 0.5), width=1.5),
+                                 hoverinfo="skip"))
     for mascara, nome, preench in [(sig, "IC95% não inclui o zero", pal["azul"]),
                                    (~sig, "IC95% inclui o zero", pal["superficie"])]:
         if not mascara.any():
@@ -466,10 +482,6 @@ def floresta(blocos, titulo_x, coluna="rho", escala=1.0, casas=3, sufixo="", pri
             hovertemplate="<b>%{customdata[0]}</b><br>%{customdata[1]} (IC95% %{customdata[2]} a %{customdata[3]})"
                           "<br>%{customdata[4]}<extra></extra>"))
     fig.add_vline(x=0, line=dict(color=pal["tinta2"], width=1))
-    if principal is not None:
-        fig.add_vline(x=escala * principal, line=dict(color=pal["azul"], width=1), opacity=0.45,
-                      annotation_text="principal", annotation_position="top",
-                      annotation_font=dict(color=pal["tinta2"], size=11))
     _layout(fig, int(25 * pos + 90), margin=dict(l=8, r=8, t=30, b=8),
             legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title_text=""))
     fig.update_yaxes(tickvals=marcas, ticktext=rotulos, autorange="reversed", showgrid=False, automargin=True,
@@ -559,4 +571,139 @@ def mapa_de_calor(d, limites_pib):
     _layout(fig, 400, legenda=False)
     fig.update_yaxes(autorange="reversed", title_text="quartil de PIB per capita (mais pobre em cima)", showgrid=False)
     fig.update_xaxes(title_text="grupo de cobertura de esgoto, como na Q1", showgrid=False, side="bottom")
+    return fig
+
+
+# ---------------------------------------------------------------- K-Means (seção 7 do notebook)
+
+def _colecao(codigos, feicoes):
+    return {"type": "FeatureCollection", "features": [feicoes[str(k)] for k in codigos]}
+
+
+def mapa_perfis(d):
+    """Perfil de cada município, com o contorno das UFs. Um traço por perfil, para a legenda."""
+    pal = paleta()
+    feicoes_mun, feicoes_uf = c.malhas()
+    fig = go.Figure()
+    sem = d[d["perfil"].isna()]
+    if len(sem):  # fora do K-Means: só o contorno, como no mapa da visão geral
+        fig.add_trace(go.Choropleth(
+            geojson=_colecao(sem["cod7"], feicoes_mun), locations=sem["cod7"].astype(str), z=np.zeros(len(sem)),
+            colorscale=TRANSPARENTE, showscale=False, marker=dict(line=dict(color=pal["eixo"], width=0.4)),
+            customdata=np.column_stack([sem["municipio"], sem["uf"]]), name="sem perfil", showlegend=False,
+            hovertemplate="<b>%{customdata[0]} (%{customdata[1]})</b><br>fora do K-Means: sem informação de esgoto "
+                          "no SNIS em 2022<extra></extra>"))
+    for perfil, cor in zip(c.PERFIS, pal["perfis"]):
+        g = d[d["perfil"] == perfil]
+        if g.empty:
+            continue
+        esgoto = [f"{c.fmt_num(v, 1)}%" + (" (sem rede)" if s == "sem rede" else "")
+                  for v, s in zip(g["cob_esgoto_2022"], g["situacao_esgoto_2022"])]
+        fig.add_trace(go.Choropleth(
+            geojson=_colecao(g["cod7"], feicoes_mun), locations=g["cod7"].astype(str), z=np.zeros(len(g)),
+            colorscale=[[0, cor], [1, cor]], showscale=False, name=perfil, showlegend=True,
+            marker=dict(line=dict(color=pal["superficie"], width=0.1)),
+            customdata=np.column_stack([
+                g["municipio"], g["uf"], esgoto, [c.fmt_num(v, 1) + "%" for v in g["cob_agua_2022"]],
+                [c.fmt_reais(v) for v in g["pib_per_capita_2022"]], [c.fmt_compacto(v) for v in g["populacao_2022"]],
+                [c.fmt_num(v, 1) for v in g["taxa_q1"]]]),
+            hovertemplate=f"<b>%{{customdata[0]}} (%{{customdata[1]}})</b><br>perfil: <b>{perfil}</b><br>"
+                          "esgoto: %{customdata[2]} · água: %{customdata[3]}<br>PIB per capita: %{customdata[4]} · "
+                          "%{customdata[5]} hab.<br>taxa: %{customdata[6]} por 100 mil<extra></extra>"))
+    ufs = sorted(d["cod_uf"].astype(str).unique())
+    fig.add_trace(go.Choropleth(
+        geojson=_colecao(ufs, feicoes_uf), locations=ufs, z=np.zeros(len(ufs)), colorscale=TRANSPARENTE,
+        showscale=False, showlegend=False, marker=dict(line=dict(color=pal["tinta2"], width=0.8)), hoverinfo="skip"))
+    fig.update_geos(fitbounds="locations", visible=False, bgcolor="rgba(0,0,0,0)", projection_type="mercator")
+    _layout(fig, 600, margin=dict(l=0, r=0, t=0, b=0), dragmode="pan",
+            legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0, title_text="",
+                        itemclick="toggle", itemdoubleclick="toggleothers"))
+    return fig
+
+
+def composicao_perfis(d):
+    """Parte de cada perfil nos municípios de cada região, ou de cada UF se o recorte tem uma região só."""
+    pal = paleta()
+    d = d[d["perfil"].notna()]
+    por_uf = d["regiao"].nunique() == 1
+    linha = "uf" if por_uf else "regiao"
+    ordem = sorted(d["uf"].unique()) if por_uf else [r for r in c.REGIOES if r in set(d["regiao"])]
+    n = pd.crosstab(d[linha], d["perfil"]).reindex(index=ordem, columns=c.PERFIS, fill_value=0)
+    pct = n.div(n.sum(axis=1), axis=0) * 100
+    rotulos = [f"{r} (n = {c.fmt_int(t)})" for r, t in zip(ordem, n.sum(axis=1))]
+    fig = go.Figure()
+    for perfil, cor in zip(c.PERFIS, pal["perfis"]):
+        fig.add_trace(go.Bar(
+            x=pct[perfil], y=rotulos, orientation="h", name=perfil,
+            marker=dict(color=cor, line=dict(color=pal["superficie"], width=1.5)),
+            text=[f"{c.fmt_num(v, 0)}%" if v >= 8 else "" for v in pct[perfil]], textposition="inside",
+            insidetextanchor="middle", textangle=0, textfont=dict(color=texto_em(cor), size=11),
+            customdata=np.column_stack([[c.fmt_num(v, 1) for v in pct[perfil]], [c.fmt_int(v) for v in n[perfil]]]),
+            hovertemplate=f"<b>%{{y}}</b><br>{perfil}: %{{customdata[0]}}% (%{{customdata[1]}} municípios)"
+                          "<extra></extra>"))
+    _layout(fig, max(230, (26 if por_uf else 46) * len(ordem) + 60), legenda=False, barmode="stack", bargap=0.28,
+            uniformtext=dict(mode="hide", minsize=10))
+    fig.update_xaxes(range=[0, 100], ticksuffix="%", showgrid=False, title_text="% dos municípios com perfil")
+    fig.update_yaxes(autorange="reversed", showgrid=False)
+    return fig, por_uf
+
+
+def calor_perfis(d, minimo=30):
+    """Taxa mediana por perfil e região, só nas combinações com `minimo` municípios ou mais (como no notebook)."""
+    pal = paleta()
+    d = d[d["perfil"].notna()]
+    regioes = [r for r in c.REGIOES if r in set(d["regiao"])]
+    mediana = d.pivot_table(index="perfil", columns="regiao", values="taxa_q1", aggfunc="median",
+                            observed=False).reindex(index=c.PERFIS, columns=regioes)
+    n = d.pivot_table(index="perfil", columns="regiao", values="taxa_q1", aggfunc="size",
+                      observed=False).reindex(index=c.PERFIS, columns=regioes).fillna(0).astype(int)
+    z = mediana.where(n >= minimo)
+    escala = _escala(pal["sequencial"])
+    valores = z.to_numpy(dtype=float)
+    zmin, zmax = (np.nanmin(valores), np.nanmax(valores)) if np.isfinite(valores).any() else (0, 1)
+    linhas = [p.replace(", ", ",<br>") for p in c.PERFIS]
+    fig = go.Figure(go.Heatmap(
+        z=valores, x=regioes, y=linhas, colorscale=escala, zmin=zmin, zmax=zmax, xgap=3, ygap=3, hoverongaps=False,
+        colorbar=dict(title=dict(text="taxa mediana<br>por 100 mil", side="top"), thickness=12, outlinewidth=0),
+        customdata=n.to_numpy(), hovertemplate="%{y}<br>%{x}: taxa mediana de %{z:.1f} por 100 mil<br>"
+                                                "%{customdata} municípios<extra></extra>"))
+    for i, linha in enumerate(linhas):
+        for j, regiao in enumerate(regioes):
+            v, k = z.iat[i, j], n.iat[i, j]
+            if pd.isna(v):
+                texto, cor = (f"n = {k}" if k else ""), pal["tinta2"]
+            else:
+                texto = f"{c.fmt_num(v, 1)}<br><span style='font-size:11px'>n = {c.fmt_int(k)}</span>"
+                cor = texto_sobre(escala, (v - zmin) / (zmax - zmin) if zmax > zmin else 0.5)
+            fig.add_annotation(x=regiao, y=linha, text=texto, showarrow=False, font=dict(color=cor, size=13))
+    _layout(fig, 440, legenda=False)
+    fig.update_yaxes(autorange="reversed", showgrid=False)
+    fig.update_xaxes(showgrid=False, side="top")
+    return fig
+
+
+def escolha_k(tab, k):
+    """Inércia, silhueta e estabilidade para cada número de grupos (figura 11 do notebook)."""
+    pal = paleta()
+    medidas = [("inercia", "Inércia (menor é melhor)", ",.0f"), ("silhueta", "Silhueta (maior é melhor)", ".3f"),
+               ("ari_mediano", "Estabilidade, ARI (faixa: 5% piores)", ".3f")]
+    fig = make_subplots(rows=1, cols=3, horizontal_spacing=0.07, subplot_titles=[t for _, t, _ in medidas])
+    for col, (coluna, _, formato) in enumerate(medidas, start=1):
+        if coluna == "ari_mediano":
+            fig.add_trace(go.Scatter(x=np.r_[tab.index, tab.index[::-1]], y=np.r_[tab["ari_p5"], tab["ari_mediano"][::-1]],
+                                     mode="lines", fill="toself", fillcolor=rgba(pal["azul"], 0.15), line=dict(width=0),
+                                     hoverinfo="skip", showlegend=False), row=1, col=col)
+        fig.add_trace(go.Scatter(
+            x=tab.index, y=tab[coluna], mode="lines+markers", showlegend=False, line=dict(color=pal["azul"], width=2),
+            marker=dict(size=8, color=pal["azul"], line=dict(color=pal["superficie"], width=2)),
+            hovertemplate=f"k = %{{x}}: %{{y:{formato}}}<extra></extra>"), row=1, col=col)
+        fig.add_trace(go.Scatter(
+            x=[k], y=[tab.loc[k, coluna]], mode="markers", showlegend=False, hoverinfo="skip",
+            marker=dict(size=15, color=pal["tinta"], line=dict(color=pal["superficie"], width=2))), row=1, col=col)
+    _layout(fig, 300, legenda=False, margin=dict(l=8, r=8, t=36, b=8))
+    fig.update_annotations(font=dict(size=13))
+    fig.update_xaxes(dtick=1, title_text="número de grupos (k)", showgrid=False)
+    fig.update_yaxes(tickformat=",.0f", row=1, col=1)
+    fig.update_yaxes(range=[0, 0.5], tickformat=".2f", row=1, col=2)
+    fig.update_yaxes(range=[0.5, 1.02], tickformat=".1f", row=1, col=3)
     return fig

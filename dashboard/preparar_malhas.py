@@ -7,6 +7,10 @@ Rode uma vez, da raiz do projeto:
 Fonte: API de malhas do IBGE (versão 3), qualidade mínima, limites vigentes. As coordenadas ficam com
 3 casas decimais (cerca de 100 m), o que basta para um mapa do Brasil inteiro, e cada feição guarda só
 o código IBGE (7 dígitos para município, 2 para UF) no campo "id".
+
+O IBGE segue a RFC 7946 (anel externo no sentido anti-horário), mas o Plotly desenha os mapas com o d3-geo,
+que usa o sentido contrário: com o anel anti-horário, ele pinta o globo inteiro menos o município. Por isso
+os anéis são invertidos aqui.
 """
 import json
 import urllib.request
@@ -31,11 +35,21 @@ def arredondar_anel(anel):
     return pontos
 
 
+def area_com_sinal(anel):
+    """Área pela fórmula do laço, em graus²: positiva quando o anel gira no sentido anti-horário."""
+    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(anel, anel[1:])) / 2
+
+
+def orientar(poligono):
+    """Anel externo no sentido horário e buracos no anti-horário, a convenção do d3-geo."""
+    return [anel if (area_com_sinal(anel) < 0) == (i == 0) else anel[::-1] for i, anel in enumerate(poligono)]
+
+
 def compactar(feicao):
     geometria = feicao["geometry"]
     multi = geometria["type"] == "MultiPolygon"
     poligonos = geometria["coordinates"] if multi else [geometria["coordinates"]]
-    poligonos = [[arredondar_anel(anel) for anel in poligono] for poligono in poligonos]
+    poligonos = [orientar([arredondar_anel(anel) for anel in poligono]) for poligono in poligonos]
     return {"type": "Feature", "id": str(feicao["properties"]["codarea"]),
             "geometry": {"type": geometria["type"], "coordinates": poligonos if multi else poligonos[0]}}
 

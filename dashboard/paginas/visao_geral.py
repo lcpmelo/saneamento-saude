@@ -1,4 +1,4 @@
-"""Visão geral: números do recorte, mapa por município e o que as três perguntas mostraram."""
+"""Visão geral: números do recorte, mapa por município e o que as três perguntas e o K-Means mostraram."""
 import pandas as pd
 import streamlit as st
 
@@ -8,6 +8,11 @@ import graficos as g
 
 def variacao(novo, antigo):
     return 100 * (novo / antigo - 1) if antigo else None
+
+
+def menor(efeito):
+    """Efeito relativo do modelo em texto: −0,089 vira "8,9% menor"."""
+    return f"{c.fmt_num(abs(100 * efeito), 1)}% {'menor' if efeito < 0 else 'maior'}"
 
 
 st.title("Saneamento e internações nos municípios brasileiros")
@@ -60,8 +65,8 @@ with direita:
                      width="stretch")
 
 # ---------------------------------------------------------------- respostas
-st.subheader("O que as três perguntas mostraram")
-st.caption("Resultados do notebook para o Brasil todo. As páginas de cada questão refazem as contas para o recorte.")
+st.subheader("O que as análises mostraram")
+st.caption("Resultados do notebook para o Brasil todo. As páginas de cada análise refazem as contas para o recorte.")
 tudo, res = c.carregar(), c.resultados()
 q1 = tudo[tudo["grupo_q1"].notna()]
 med_q1 = q1.groupby("grupo_q1", observed=True)["taxa_q1"].median()
@@ -72,13 +77,16 @@ modelos = m[m["bloco"] == "modelos"]
 esgoto = modelos[modelos["variável"] == "esgoto (+10 p.p.)"].set_index("modelo")["efeito"]
 pib = modelos[modelos["variável"] == "PIB per capita (dobro)"].set_index("modelo")["efeito"]
 efeito = {chave[:2]: v for chave, v in esgoto.items()}
+p_m4 = modelos.loc[(modelos["variável"] == "esgoto (+10 p.p.)") & modelos["modelo"].str.startswith("M4"), "p"].iloc[0]
 q3 = tudo[tudo["grupo_q3"].notna()]
 med_q3 = q3.groupby("grupo_q3", observed=True)["var_taxa"].median()
 rob3 = res["q3_robustez"]
 rho3 = rob3.loc[rob3["cenário"] == "Principal", "rho"].iloc[0]
 queda = variacao(c.taxa_agregada(q3, 2022), c.taxa_agregada(q3, 2010))
+perfis = res["ml_perfis"].set_index("perfil")
 
-r1, r2, r3 = st.columns(3)
+r1, r2 = st.columns(2)
+r3, r4 = st.columns(2)
 with r1.container(border=True, height="stretch"):
     st.markdown("**Q1 · Municípios com menos esgoto internam mais?**")
     st.markdown(
@@ -90,15 +98,25 @@ with r1.container(border=True, height="stretch"):
 with r2.container(border=True, height="stretch"):
     st.markdown("**Q2 · É só reflexo da renda?**")
     st.markdown(
-        f"**Não é só a renda, mas a relação some dentro das regiões.** Cada 10 p.p. de esgoto se associa a "
-        f"{c.fmt_var(100 * efeito['M1'])} de internação sem controles, {c.fmt_var(100 * efeito['M2'])} controlando "
-        f"o PIB per capita e {c.fmt_var(100 * efeito['M4'])} com região, água e população. Já o dobro do PIB per "
-        f"capita se associa a {c.fmt_var(100 * pib.filter(like='M4').iloc[0])}.")
+        f"**Não é só a renda, mas a relação some dentro das regiões.** Com 10 p.p. a mais de esgoto, a taxa de "
+        f"internação é {menor(efeito['M1'])} sem controles e {menor(efeito['M2'])} controlando o PIB per capita, "
+        f"mas só {menor(efeito['M4'])}{'' if p_m4 < 0.05 else ', sem significância,'} com região, água e "
+        f"população no modelo. Com o dobro do PIB per capita, ela é {menor(pib.filter(like='M4').iloc[0])}.")
     st.page_link("paginas/q2_renda.py", label="Ver a Q2", icon=":material/arrow_forward:")
 with r3.container(border=True, height="stretch"):
     st.markdown("**Q3 · Quem ampliou o esgoto viu as internações caírem mais?**")
+    sem, mais = c.fmt_var(med_q3["sem ampliação"]), c.fmt_var(med_q3["4º quartil"])
+    comparacao = (f"de {sem} tanto nos municípios sem ampliação quanto nos 25% que mais ampliaram" if sem == mais
+                  else f"de {sem} nos municípios sem ampliação e de {mais} nos 25% que mais ampliaram")
     st.markdown(
-        f"**Não** (ρ = {c.fmt_num(rho3, 3)}). A taxa caiu em quase todo o país ({c.fmt_var(queda)} no conjunto). "
-        f"A variação mediana foi de {c.fmt_var(med_q3['sem ampliação'])} nos municípios sem ampliação e de "
-        f"{c.fmt_var(med_q3['4º quartil'])} nos 25% que mais ampliaram.")
+        f"**Não** (ρ = {c.fmt_num(rho3, 3)}). A taxa caiu em quase todo o país ({c.fmt_var(queda)} no conjunto), "
+        f"com ou sem ampliação do esgoto: a variação mediana foi {comparacao}.")
     st.page_link("paginas/q3_ampliacao.py", label="Ver a Q3", icon=":material/arrow_forward:")
+with r4.container(border=True, height="stretch"):
+    st.markdown("**ML · Que tipos de município existem?**")
+    st.markdown(
+        "**Cinco perfis, que quase repetem as regiões.** O K-Means agrupou os municípios por esgoto, água, PIB per "
+        "capita e população. Os perfis com rede internam menos, e o pior junta falta de esgoto e de água: taxa "
+        f"mediana de {c.fmt_num(perfis.loc['Sem rede, pouca água', 'taxa_mediana'], 1)} por 100 mil, contra "
+        f"{c.fmt_num(perfis.loc['Com rede, cidades maiores', 'taxa_mediana'], 1)} nas cidades maiores com rede.")
+    st.page_link("paginas/perfis.py", label="Ver os perfis", icon=":material/arrow_forward:")

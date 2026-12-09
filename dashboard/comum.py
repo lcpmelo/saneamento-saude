@@ -23,6 +23,8 @@ PORTES = {"até 5 mil": 0, "5 a 10 mil": 5_000, "10 a 20 mil": 10_000, "20 a 50 
 GRUPOS_Q1 = ["sem rede", "1º quartil", "2º quartil", "3º quartil", "4º quartil"]
 GRUPOS_Q3 = ["sem ampliação", "1º quartil", "2º quartil", "3º quartil", "4º quartil"]
 FAIXAS_PIB = ["1º quartil", "2º quartil", "3º quartil", "4º quartil"]  # do mais pobre ao mais rico
+PERFIS = ["Sem rede, pouca água", "Sem rede, PIB baixo", "Sem rede, PIB alto", "Com rede, cidades pequenas",
+          "Com rede, cidades maiores"]  # K-Means da seção 7, na ordem do notebook
 FILTROS = ["f_regiao", "f_uf", "f_porte"]
 
 
@@ -72,10 +74,12 @@ def delta(v, casas=1, sufixo="%"):
 
 @st.cache_data(show_spinner="Carregando as tabelas do notebook…")
 def carregar():
-    """Uma linha por município (limites de 2022), com 2010, 2022 e as variáveis das três questões."""
+    """Uma linha por município (limites de 2022), com 2010, 2022 e as variáveis das três questões e do K-Means."""
     base = pd.read_csv(SAIDAS / "base_municipios_2010_2022.csv", encoding="utf-8-sig", float_precision="round_trip")
     q1 = pd.read_csv(SAIDAS / "q1_municipios_2022.csv", encoding="utf-8-sig", float_precision="round_trip").set_index("cod7")
     q3 = pd.read_csv(SAIDAS / "q3_municipios.csv", encoding="utf-8-sig", float_precision="round_trip").set_index("cod7")
+    km = pd.read_csv(SAIDAS / "ml_perfis_municipios_2022.csv", encoding="utf-8-sig",
+                     float_precision="round_trip").set_index("cod7")
 
     por_ano = ["populacao", "internacoes", "hidricas", "taxa_hidricas", "situacao_esgoto", "cob_esgoto",
                "cob_agua", "pib_per_capita"]
@@ -102,9 +106,15 @@ def carregar():
     mun["grupo_q3"] = pd.Categorical(q3["grupo"].reindex(mun.index), categories=GRUPOS_Q3, ordered=True)
     mun["transicao"] = (mun["situacao_esgoto_2010"] + " → " + mun["situacao_esgoto_2022"]).where(mun["grupo_q3"].notna())
 
+    # K-Means: perfil de 2022 dos municípios da Q1 com todas as variáveis do agrupamento
+    mun["perfil"] = pd.Categorical(km["perfil"].reindex(mun.index), categories=PERFIS, ordered=True)
+    assert set(km["perfil"]) == set(PERFIS), "os perfis do notebook mudaram: atualize comum.PERFIS"
+    assert np.allclose(km["taxa"], mun.loc[km.index, "taxa_q1"]), "a taxa do K-Means deveria ser a da Q1"
+
     mun["porte"] = pd.cut(mun["populacao_2022"], bins=[*PORTES.values(), np.inf], labels=list(PORTES), right=False)
     mun["cod_uf"] = mun.index // 100_000
     assert len(mun) == 5570 and na_q1.sum() == len(q1) and mun["grupo_q3"].notna().sum() == len(q3)
+    assert mun["perfil"].notna().sum() == len(km)
     return mun.reset_index()
 
 
@@ -115,7 +125,8 @@ def resultados():
         return pd.read_csv(SAIDAS / nome, encoding="utf-8-sig", float_precision="round_trip")
 
     return {"q1_robustez": ler("q1_robustez.csv"), "q2_modelos": ler("q2_modelos.csv"),
-            "q3_robustez": ler("q3_robustez.csv")}
+            "q3_robustez": ler("q3_robustez.csv"), "ml_perfis": ler("ml_perfis.csv"),
+            "ml_escolha_k": ler("ml_escolha_k.csv")}
 
 
 @st.cache_resource
