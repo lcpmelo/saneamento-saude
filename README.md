@@ -23,7 +23,8 @@ Dashboard: (link quando estiver publicado)
 
 ## Estrutura
 
-- `trabalho_final.ipynb`: carga, limpeza e integração das fontes, análise exploratória e as perguntas
+- `trabalho_final.ipynb`: carga, limpeza e integração das fontes, análise exploratória e a pergunta 1
+- `trabalho_final_q2.ipynb`: cópia do notebook acima com a pergunta 2 acrescentada (seção 5: mapa de calor renda × esgoto, regressão binomial negativa e testes de robustez). Roda sozinho, do começo ao fim.
 - `dados/`: arquivos das fontes
 - `saidas/`: base integrada, tabelas e figuras geradas pelo notebook
 - `requirements.txt`: bibliotecas e versões
@@ -36,4 +37,4 @@ Com Python 3.13:
 
     pip install -r requirements.txt
 
-Depois, é só abrir o notebook e rodar tudo. Na primeira vez, o notebook baixa os arquivos do SIH do FTP do DATASUS: são 1,7 GB, e o download leva uns 15 minutos. Nas próximas vezes, ele usa os arquivos já baixados.
+Depois, é só abrir o notebook e rodar tudo. Para ver também a pergunta 2, abra o `trabalho_final_q2.ipynb`. Na primeira vez, o notebook baixa os arquivos do SIH do FTP do DATASUS: são 1,7 GB, e o download leva uns 15 minutos. Nas próximas vezes, ele usa os arquivos já baixados.
