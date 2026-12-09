@@ -1,5 +1,4 @@
 """Q3: os municípios que mais ampliaram o esgoto entre 2010 e 2022 tiveram queda maior nas internações?"""
-import pandas as pd
 import streamlit as st
 from scipy import stats
 
@@ -102,16 +101,3 @@ blocos = [("Cenários", rob[rob["bloco"] == "cenários"]), ("Por região", rob[r
           ("Por porte (exploratório)", rob[rob["bloco"] == "por porte"])]
 g.mostrar(g.floresta(blocos, "ρ de Spearman com IC95% (negativo = mais ampliação, queda maior)",
                      principal=rob["rho"].iloc[0]))
-
-with st.expander("Tabelas"):
-    st.markdown("**Grupos de ampliação, no recorte**")
-    perfil = d.groupby("grupo_q3", observed=True).agg(
-        municipios=("var_taxa", "size"), ampliacao_min=("delta_esgoto", "min"), ampliacao_max=("delta_esgoto", "max"),
-        cobertura_2010=("cob_esgoto_2010", "median"), cobertura_2022=("cob_esgoto_2022", "median"),
-        variacao_P25=("var_taxa", lambda s: s.quantile(0.25)), variacao_mediana=("var_taxa", "median"),
-        variacao_P75=("var_taxa", lambda s: s.quantile(0.75)))
-    perfil = perfil.join(tab[["agregada_2010", "agregada_2022", "var_agregada"]])
-    st.dataframe(perfil.round(1).rename_axis("grupo"), width="stretch")
-    st.markdown("**Robustez (Brasil todo)**")
-    st.dataframe(rob.assign(p=rob["p"].map(c.fmt_p), p_holm=rob["p_holm"].map(lambda p: c.fmt_p(p) if pd.notna(p) else ""))
-                 .round(3), hide_index=True, width="stretch")

@@ -149,21 +149,3 @@ with direita:
         "- **Nomes:** dados por regra no código, a partir das medianas de cada perfil.\n"
         "- **Limite:** os perfis descrevem grupos, não causas. Separar o efeito de cada variável é o papel da "
         "regressão da Q2.")
-
-with st.expander("Tabelas"):
-    st.markdown("**Perfis no recorte**")
-    tab = d.groupby("perfil", observed=True).agg(
-        municipios=("taxa_q1", "size"), esgoto=("cob_esgoto_2022", "median"), agua=("cob_agua_2022", "median"),
-        pib_per_capita=("pib_per_capita_2022", "median"), populacao=("populacao_2022", "median"),
-        taxa_P25=("taxa_q1", lambda s: s.quantile(0.25)), taxa_mediana=("taxa_q1", "median"),
-        taxa_P75=("taxa_q1", lambda s: s.quantile(0.75)))
-    st.dataframe(tab.round(1), width="stretch")
-    if len(comp):
-        st.markdown("**Comparações par a par, no recorte** (Mann-Whitney bilateral, correção de Holm)")
-        st.dataframe(comp[["comparação", "p", "p_holm", "r_rank_bisserial", "hodges_lehmann"]]
-                     .assign(p=comp["p"].map(c.fmt_p), p_holm=comp["p_holm"].map(c.fmt_p)).round(3),
-                     hide_index=True, width="stretch")
-    st.markdown("**Perfis no Brasil todo (notebook)**: medianas e % dos municípios do perfil em cada região")
-    st.dataframe(brasil.round(1), width="stretch")
-    st.markdown("**Escolha do número de grupos (notebook)**")
-    st.dataframe(escolha.round(3), width="stretch")

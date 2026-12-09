@@ -1,5 +1,4 @@
 """Q1: em 2022, municípios com menos esgoto têm taxa de internação por doenças hídricas maior?"""
-import pandas as pd
 import streamlit as st
 
 import comum as c
@@ -81,17 +80,3 @@ blocos = [("Cenários", rob[rob["bloco"] == "cenários"]), ("Por região", rob[r
           ("Por região, 20 mil hab. ou mais", rob[rob["bloco"] == "por região, 20 mil hab. ou mais"])]
 g.mostrar(g.floresta(blocos, "ρ de Spearman com IC95% (negativo = menos cobertura, mais internação)",
                      principal=rob["rho"].iloc[0]))
-
-with st.expander("Tabelas"):
-    st.markdown("**Grupos de cobertura, no recorte**")
-    tab = d.groupby("grupo_q1", observed=True).agg(
-        municipios=("taxa_q1", "size"), cobertura_min=("cob_esgoto_2022", "min"),
-        cobertura_max=("cob_esgoto_2022", "max"), populacao_mediana=("populacao_2022", "median"),
-        taxa_P25=("taxa_q1", lambda s: s.quantile(0.25)), taxa_mediana=("taxa_q1", "median"),
-        taxa_P75=("taxa_q1", lambda s: s.quantile(0.75)), internacoes=("hidricas_2022", "sum"),
-        populacao=("populacao_2022", "sum"))
-    tab["taxa_agregada"] = tab["internacoes"] / tab["populacao"] * 1e5
-    st.dataframe(tab.drop(columns=["internacoes", "populacao"]).round(1).rename_axis("grupo"), width="stretch")
-    st.markdown("**Robustez (Brasil todo)**")
-    st.dataframe(rob.assign(p=rob["p"].map(c.fmt_p), p_holm=rob["p_holm"].map(lambda p: c.fmt_p(p) if pd.notna(p) else ""))
-                 .round(3), hide_index=True, width="stretch")

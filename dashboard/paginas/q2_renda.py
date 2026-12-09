@@ -51,14 +51,3 @@ st.caption(
     "internação para +10 p.p. de cobertura de esgoto ou para o dobro do PIB per capita, com IC95% e erros agrupados "
     "por UF. Os modelos acrescentam controles um a um; o principal é o M4.")
 g.mostrar(g.floresta_q2(res["q2_modelos"]))
-
-with st.expander("Tabelas"):
-    tab = res["q2_modelos"].copy()
-    for coluna in ["efeito", "ic_inf", "ic_sup"]:
-        tab[coluna] = (100 * tab[coluna]).map(c.fmt_var)
-    tab["p"] = tab["p"].map(c.fmt_p)
-    st.dataframe(tab, hide_index=True, width="stretch")
-    st.markdown("**Taxa mediana por quartil de PIB per capita e grupo de esgoto, no recorte**")
-    cruzada = d.pivot_table(index="faixa_pib", columns="grupo_q1", values="taxa_q1", aggfunc="median",
-                            observed=False).round(1)
-    st.dataframe(cruzada.rename_axis(index="PIB per capita", columns="esgoto"), width="stretch")
